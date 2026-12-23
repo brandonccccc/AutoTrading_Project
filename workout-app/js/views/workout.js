@@ -2,7 +2,6 @@ import { h } from '../dom.js';
 import { LIFTS } from '../progression.js';
 import { toggleSet, setReps, changeRest, clearRest, nextSetIndex, cancelWorkout, completeWorkout } from '../state.js';
 import { remainingSeconds, formatTime } from '../timer.js';
-import { unlockSound } from '../device.js';
 
 const liftName = (id) => LIFTS.find((l) => l.id === id).name;
 const setName = (sets, i) => (i === sets.length - 1 ? '마지막' : `${i + 1}세트`);
@@ -43,12 +42,8 @@ function setRow(set, i, active, ctx) {
   const done = set.actualReps !== null;
   const missed = done && set.actualReps < set.targetReps;
   const classes = ['set', done && 'done', missed && 'missed', i === nextSetIndex(active) && 'next', i === active.sets.length - 1 && 'last'];
-  const toggle = () => {
-    unlockSound();
-    ctx.update((s) => toggleSet(s, i, ctx.now().getTime()));
-  };
+  const toggle = () => ctx.update((s) => toggleSet(s, i, ctx.now().getTime()));
   const edit = async () => {
-    unlockSound();
     const reps = await askReps(`${name} ${set.weight}kg`, set.actualReps ?? set.targetReps);
     if (reps !== null) ctx.update((s) => setReps(s, i, reps, ctx.now().getTime()));
   };

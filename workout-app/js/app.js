@@ -2,7 +2,7 @@ import { h, ask } from './dom.js';
 import { load, save } from './storage.js';
 import { remainingSeconds, formatTime } from './timer.js';
 import { nextSetIndex } from './state.js';
-import { beep, keepAwake } from './device.js';
+import { beep, keepAwake, unlockSound } from './device.js';
 import * as home from './views/home.js';
 import * as workout from './views/workout.js';
 import * as calendar from './views/calendar.js';
@@ -25,6 +25,8 @@ const loaded = load(localStorage);
 let state = loaded.state;
 let route = { name: 'home' };
 let shownNext = null; // 마지막으로 스크롤해서 보여준 세트
+let changedAt = 0; // 화면을 바꾼 시각
+let lastTap = null; // 마지막으로 누른 위치
 let beepedFor = null; // 이미 소리를 낸 휴식의 종료 시각
 
 function showNotice(text) {
@@ -38,6 +40,7 @@ const ctx = {
   showNotice,
   go(next) {
     route = next;
+    changedAt = Date.now();
     shownNext = null;
     window.scrollTo(0, 0);
     render();
@@ -65,7 +68,7 @@ function render() {
   const showTabs = TABS.some(([name]) => name === route.name);
   root.replaceChildren(VIEWS[route.name](state, ctx), ...(showTabs ? [tabs()] : []));
   scrollToNextSet();
-  keepAwake(route.name === 'workout');
+  keepAwake(Boolean(state.active));
   tick();
 }
 
@@ -82,11 +85,26 @@ function tick() {
   beepedFor = rest.endsAt;
 }
 
+// 빠르게 두 번 눌렀을 때, 두 번째 누름이 새로 바뀐 화면의 버튼에 전달되지 않게 한다.
+function isAccidentalTap({ detail, clientX: x, clientY: y }) {
+  const previous = lastTap;
+  if (detail === 0) return false; // 키보드나 화면 읽기 기능으로 누른 경우
+  lastTap = { x, y };
+  return previous !== null && Date.now() - changedAt < 400 && Math.hypot(x - previous.x, y - previous.y) < 40;
+}
+
+document.addEventListener('click', (event) => {
+  if (isAccidentalTap(event)) {
+    event.preventDefault();
+    event.stopPropagation();
+  } else if (state.active) unlockSound();
+}, true);
+
 setInterval(tick, 250);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   tick();
-  keepAwake(route.name === 'workout');
+  keepAwake(Boolean(state.active));
 });
 
 render();

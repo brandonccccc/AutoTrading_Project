@@ -3,7 +3,7 @@ let lock = null;
 let requesting = false;
 let wanted = false;
 
-// iOS는 사용자가 화면을 누른 순간에만 소리를 허용하므로, 세트를 체크할 때 미리 준비한다.
+// iOS는 사용자가 화면을 누른 순간에만 소리를 허용하므로, 운동 중에 화면을 누를 때 미리 준비한다.
 export function unlockSound() {
   if (!window.AudioContext) return;
   audio ??= new AudioContext();

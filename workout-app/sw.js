@@ -1,5 +1,7 @@
-const CACHE = 'workout-app';
-const TIMEOUT = 3000;
+// 앱 파일을 바꾸면 VERSION도 바꿔야 새 버전이 배포된다. npm test가 새 값을 알려준다.
+const VERSION = 'd8016d7db5';
+const PREFIX = 'workout-app-';
+const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'styles.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-512.png',
   'js/app.js', 'js/dates.js', 'js/device.js', 'js/dom.js', 'js/progression.js', 'js/state.js', 'js/storage.js', 'js/timer.js',
@@ -7,25 +9,24 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  const requests = FILES.map((file) => new Request(file, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
 });
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
-async function fromNetwork(request) {
-  const response = await fetch(request, { cache: 'no-cache' });
-  if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
-  return response;
-}
+// skipWaiting을 쓰지 않는다. 열려 있는 앱이 옛 파일과 새 파일을 섞어 읽지 않도록, 앱을 닫았다가 열 때 새 버전으로 바뀐다.
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter((key) => key.startsWith(PREFIX) && key !== CACHE);
+    await Promise.all(old.map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
 
-// 최신 버전을 먼저 받고, 연결이 없거나 느리면 보관한 파일을 사용한다.
+// 신호가 약한 곳에서도 바로 열리도록 보관한 파일을 먼저 사용한다.
 async function respond(request) {
-  const network = fromNetwork(request);
-  network.catch(() => {});
-  const cached = await (await caches.open(CACHE)).match(request);
-  if (!cached) return network;
-  const timeout = new Promise((resolve) => setTimeout(resolve, TIMEOUT, cached));
-  return Promise.race([network.catch(() => cached), timeout]);
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request.mode === 'navigate' ? './' : request, { ignoreSearch: true });
+  return cached ?? fetch(request);
 }
 
 self.addEventListener('fetch', (event) => {

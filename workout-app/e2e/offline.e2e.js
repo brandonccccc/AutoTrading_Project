@@ -77,3 +77,10 @@ test('서비스 워커가 모든 앱 파일을 보관한다', withApp({}, async 
   }, files);
   assert.deepEqual(missing, []);
 }));
+
+test('신호가 약해도 앱이 바로 열린다', withApp({ state: saved }, async (page, _, server) => {
+  await workerReady(page);
+  server.hanging = true;
+  await page.reload({ waitUntil: 'commit' });
+  await page.getByRole('heading', { name: '오늘 할 운동' }).waitFor({ timeout: 1500 });
+}));

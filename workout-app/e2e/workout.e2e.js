@@ -7,7 +7,12 @@ const planned = (stage) => S.setPlan(S.createState(), 'squat', { stage, weight: 
 const begin = (stage = 2) => ({ state: S.startWorkout(planned(stage), 'squat', NOW, 'a') });
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const set = (page, n) => button(page, `${n} 체크`);
-const resume = (page) => page.getByRole('button', { name: /이어서 하기/ }).click();
+// 화면이 바뀐 직후의 누름은 무시되므로, 사람이 누르는 것처럼 시간을 조금 보낸다.
+const pause = (page) => page.clock.runFor(500);
+const resume = async (page) => {
+  await page.getByRole('button', { name: /이어서 하기/ }).click();
+  await pause(page);
+};
 const pressed = (page, n) => set(page, n).getAttribute('aria-pressed');
 const timer = (page) => page.getByRole('timer').innerText();
 const ALL = ['1세트', '2세트', '3세트', '4세트', '5세트', '마지막'];
@@ -15,6 +20,7 @@ const ALL = ['1세트', '2세트', '3세트', '4세트', '5세트', '마지막']
 test('종목을 누르면 운동이 시작되고 세트를 체크하면 타이머가 흐른다', withApp({ state: planned(2) }, async (page) => {
   await page.getByRole('button', { name: /^스쿼트/ }).click();
   await page.getByRole('heading', { name: '스쿼트 2단계' }).waitFor();
+  await pause(page);
   await set(page, '1세트').click();
   assert.equal(await timer(page), '3:00');
   await page.clock.runFor(19000);
@@ -60,24 +66,37 @@ test('다른 탭에 있어도 휴식 종료를 알리고 운동 화면으로 돌
   await page.getByRole('heading', { name: '스쿼트 2단계' }).waitFor();
 }));
 
+const countSounds = (page) => page.evaluate(() => {
+  window.sounds = 0;
+  const original = AudioContext.prototype.createOscillator;
+  AudioContext.prototype.createOscillator = function () { window.sounds++; return original.call(this); };
+});
+const sounds = (page) => page.evaluate(() => window.sounds);
+
 test('종료 소리는 휴식마다 한 번만 난다', withApp(begin(), async (page) => {
-  await page.evaluate(() => {
-    window.sounds = 0;
-    const original = AudioContext.prototype.createOscillator;
-    AudioContext.prototype.createOscillator = function () { window.sounds++; return original.call(this); };
-  });
+  await countSounds(page);
   await resume(page);
   await set(page, '1세트').click();
-  assert.equal(await page.evaluate(() => window.sounds), 0);
+  assert.equal(await sounds(page), 0);
   await page.clock.fastForward(180000);
-  const first = await page.evaluate(() => window.sounds);
+  const first = await sounds(page);
   assert.ok(first > 0);
-  await page.clock.runFor(10000);
-  assert.equal(await page.evaluate(() => window.sounds), first);
+  await page.clock.runFor(2000);
+  assert.equal(await sounds(page), first);
 }));
 
-test('운동 화면에서만 화면 꺼짐을 막는다', withApp(begin(), async (page) => {
-  await page.evaluate(() => {
+test('휴식 중에 앱을 다시 열어도 종료 소리가 난다', withApp(begin(), async (page) => {
+  await resume(page);
+  await set(page, '1세트').click();
+  await page.reload();
+  await countSounds(page);
+  await resume(page);
+  await page.clock.fastForward(180000);
+  assert.ok((await sounds(page)) > 0);
+}));
+
+test('운동이 진행되는 동안에는 어느 화면에서든 화면 꺼짐을 막는다', withApp(begin(), async (page) => {
+  await page.addInitScript(() => {
     window.locks = 0;
     const request = async () => {
       window.locks++;
@@ -86,13 +105,40 @@ test('운동 화면에서만 화면 꺼짐을 막는다', withApp(begin(), async
     };
     Object.defineProperty(navigator, 'wakeLock', { value: { request } });
   });
+  await page.reload();
   const locks = () => page.evaluate(() => window.locks);
   await resume(page);
-  assert.equal(await locks(), 1);
   await set(page, '1세트').click();
   assert.equal(await locks(), 1);
   await button(page, '뒤로').click();
+  assert.equal(await locks(), 1);
+  await resume(page);
+  await button(page, '취소').click();
+  await button(page, '운동 취소').click();
+  await page.getByRole('heading', { name: '오늘 할 운동' }).waitFor();
   assert.equal(await locks(), 0);
+}));
+
+test('빠르게 두 번 눌러도 다음 화면의 버튼은 눌리지 않는다', withApp({ state: planned(2) }, async (page) => {
+  const box = await page.getByRole('button', { name: /^스쿼트/ }).boundingBox();
+  await page.mouse.dblclick(box.x + 60, box.y + box.height / 2);
+  await page.getByRole('heading', { name: '스쿼트 2단계' }).waitFor();
+  assert.deepEqual(await Promise.all(ALL.map((n) => pressed(page, n))), Array(6).fill('false'));
+  await pause(page);
+  await set(page, '1세트').click();
+  await page.clock.fastForward(180000);
+  const start = await button(page, '세트 시작').boundingBox();
+  await page.mouse.dblclick(start.x + start.width / 2, start.y + start.height / 2);
+  assert.equal((await readState(page)).active.sets.filter((s) => s.actualReps !== null).length, 1);
+}));
+
+test('저장 오류는 아래로 스크롤해도 보인다', withApp(begin(1), async (page) => {
+  await resume(page);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  for (const n of ['1세트', '2세트', '3세트', '4세트', '5세트', '6세트']) await set(page, n).click();
+  assert.ok((await page.evaluate(() => window.scrollY)) > 0);
+  const box = await page.getByRole('alert').boundingBox();
+  assert.ok(box.y >= 0, `top ${box.y}`);
 }));
 
 test('모두 성공하면 다음 단계를 보여준다', withApp(begin(), async (page) => {

@@ -18,6 +18,7 @@ export const NOW = new Date(2026, 11, 23, 20, 0, 0);
 
 async function serve() {
   const server = createServer(async (req, res) => {
+    if (server.hanging) return; // 연결은 되지만 응답이 없는 약한 신호를 흉내 낸다.
     // GitHub Pages처럼 하위 경로에서 제공한다.
     const path = new URL(req.url, 'http://x').pathname.replace(/^\/repo\//, '/');
     const file = path === '/' ? 'index.html' : normalize(path);
@@ -57,7 +58,7 @@ export async function openApp({ state, raw, now = NOW } = {}) {
     await new Promise((resolve) => server.close(resolve));
     if (errors.length) throw errors[0];
   };
-  return { page, context, close };
+  return { page, context, server, close };
 }
 
 export const readState = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('workout-app')));
@@ -66,7 +67,7 @@ export function withApp(options, run) {
   return async () => {
     const app = await openApp(options);
     try {
-      await run(app.page, app.context);
+      await run(app.page, app.context, app.server);
     } finally {
       await app.close();
     }
