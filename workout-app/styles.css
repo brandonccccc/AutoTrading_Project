@@ -129,3 +129,4 @@ li.item span:first-child { flex: 1.4; }
 .base-weight { display: flex; align-items: center; justify-content: space-between; margin: -6px 2px 8px 14px; font-size: 15px; color: var(--muted); }
 .base-weight b { color: var(--ink); font-size: 17px; }
 .base-weight button { min-height: 44px; padding: 0 12px; font-weight: 700; color: var(--link); }
+.steps { margin-bottom: 12px; }

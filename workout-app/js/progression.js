@@ -5,7 +5,9 @@ export const LIFTS = [
   { id: 'ohp', name: '오버헤드프레스', defaultIncrement: 2.5 },
 ];
 
-export const WEIGHT_STEP = 2.5; // 원판으로 맞출 수 있는 가장 작은 단위
+export const WEIGHT_STEP = 0.5; // 중량을 직접 정할 때의 단위
+export const INCREMENT_STEP = 2.5; // 증량 무게와 1RM 계산의 단위
+export const MIN_WEIGHT = 2.5;
 export const MAX_INCREMENT = 20;
 const MAX_WEIGHT = 500;
 
@@ -28,14 +30,14 @@ export function nextPlan({ stage, weight }, success, increment) {
 }
 
 export function startWeight(oneRm, percent) {
-  const rounded = Math.round((oneRm * percent) / 100 / WEIGHT_STEP) * WEIGHT_STEP;
-  return Math.max(WEIGHT_STEP, rounded);
+  const rounded = Math.round((oneRm * percent) / 100 / INCREMENT_STEP) * INCREMENT_STEP;
+  return Math.max(MIN_WEIGHT, rounded);
 }
 
 export function isValidWeight(n) {
-  return Number.isFinite(n) && n >= WEIGHT_STEP && n <= MAX_WEIGHT && Number.isInteger(n / WEIGHT_STEP);
+  return Number.isFinite(n) && n >= MIN_WEIGHT && n <= MAX_WEIGHT && Number.isInteger(n / WEIGHT_STEP);
 }
 
 export function isValidIncrement(n) {
-  return isValidWeight(n) && n <= MAX_INCREMENT;
+  return isValidWeight(n) && n <= MAX_INCREMENT && Number.isInteger(n / INCREMENT_STEP);
 }

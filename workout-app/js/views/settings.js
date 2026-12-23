@@ -1,5 +1,5 @@
 import { h } from '../dom.js';
-import { LIFTS, WEIGHT_STEP, MAX_INCREMENT, startWeight, isValidWeight } from '../progression.js';
+import { LIFTS, INCREMENT_STEP, MAX_INCREMENT, startWeight, isValidWeight } from '../progression.js';
 import { REST_MIN, REST_MAX, setIncrement, setPlan, setRestSeconds } from '../state.js';
 import { formatTime } from '../timer.js';
 import { localDate } from '../dates.js';
@@ -28,8 +28,8 @@ export function render(state, ctx) {
     const change = (delta) => () => ctx.update((s) => setIncrement(s, id, s.increments[id] + delta));
     return stepper({
       group: `${name} 증량 무게`, label: name, value: `${value}kg`,
-      down: { name: `증량 줄이기: ${name}`, disabled: busy || value <= WEIGHT_STEP, onclick: change(-WEIGHT_STEP) },
-      up: { name: `증량 늘리기: ${name}`, disabled: busy || value >= MAX_INCREMENT, onclick: change(WEIGHT_STEP) },
+      down: { name: `증량 줄이기: ${name}`, disabled: busy || value <= INCREMENT_STEP, onclick: change(-INCREMENT_STEP) },
+      up: { name: `증량 늘리기: ${name}`, disabled: busy || value >= MAX_INCREMENT, onclick: change(INCREMENT_STEP) },
     });
   });
   const rest = state.restSeconds;
@@ -96,7 +96,7 @@ export function renderSetup(state, ctx) {
     event.preventDefault();
     const value = Number(weight.value);
     if (!isValidWeight(value)) {
-      error.textContent = '2.5kg 단위로 입력해 주세요.';
+      error.textContent = '0.5kg 단위로 입력해 주세요.';
       return;
     }
     ctx.update((s) => setPlan(s, lift, { stage: checked('stage'), weight: value }), { name: from });

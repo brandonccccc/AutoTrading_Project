@@ -35,11 +35,11 @@ test('진행 중이던 무게와 단계를 직접 입력한다', withApp({}, asy
   assert.match(await card(page, '스쿼트').innerText(), /80kg × 3회/);
 }));
 
-test('2.5kg 단위가 아닌 무게는 저장하지 않는다', withApp({}, async (page) => {
+test('0.5kg 단위가 아닌 무게는 저장하지 않는다', withApp({}, async (page) => {
   await card(page, '스쿼트').click();
-  await page.getByLabel('시작 무게').fill('76');
+  await page.getByLabel('시작 무게').fill('76.3');
   await page.getByRole('button', { name: '저장' }).click();
-  await page.getByText('2.5kg 단위로 입력해 주세요.').waitFor();
+  await page.getByText('0.5kg 단위로 입력해 주세요.').waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('workout-app')), null);
 }));
 

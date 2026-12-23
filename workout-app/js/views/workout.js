@@ -1,12 +1,12 @@
 import { h } from '../dom.js';
-import { LIFTS, isValidWeight } from '../progression.js';
+import { LIFTS, WEIGHT_STEP, isValidWeight } from '../progression.js';
 import { toggleSet, setReps, setWeight, changeRest, clearRest, nextSetIndex, cancelWorkout, completeWorkout } from '../state.js';
 import { remainingSeconds, formatTime } from '../timer.js';
 
 const liftName = (id) => LIFTS.find((l) => l.id === id).name;
 const setName = (sets, i) => (i === sets.length - 1 ? '마지막' : `${i + 1}세트`);
 
-function askNumber({ title, label, value, inputmode, isValid, message }) {
+function askNumber({ title, label, value, inputmode, isValid, message, step }) {
   return new Promise((resolve) => {
     let result = null;
     const input = h('input', { id: 'number', type: 'text', inputmode, autocomplete: 'off', value });
@@ -20,10 +20,18 @@ function askNumber({ title, label, value, inputmode, isValid, message }) {
       result = Number(input.value);
       dialog.close();
     };
+    const change = (delta) => () => {
+      const next = Number(input.value) + delta;
+      if (isValid(String(next))) input.value = String(next);
+    };
     const dialog = h('dialog', { 'aria-labelledby': 'number-title' },
       h('form', { novalidate: true, onsubmit: submit },
         h('h2', { id: 'number-title' }, title),
-        h('label', { for: 'number' }, label), input, error,
+        h('label', { for: 'number' }, label), input,
+        step && h('div', { class: 'buttons steps' },
+          h('button', { class: 'plain', type: 'button', onclick: change(-step) }, `-${step}kg`),
+          h('button', { class: 'plain', type: 'button', onclick: change(step) }, `+${step}kg`)),
+        error,
         h('div', { class: 'buttons' },
           h('button', { class: 'plain', type: 'button', onclick: () => dialog.close() }, '돌아가기'),
           h('button', { class: 'primary', type: 'submit' }, '확인'))));
@@ -44,9 +52,9 @@ const askReps = (title, value) => askNumber({
 });
 
 const askWeight = (value) => askNumber({
-  title: '중량 수정', value, label: '운동 중량 (kg)', inputmode: 'decimal',
+  title: '중량 수정', value, label: '운동 중량 (kg)', inputmode: 'decimal', step: WEIGHT_STEP,
   isValid: (text) => isValidWeight(Number(text)),
-  message: '2.5kg 단위로 500kg까지 입력해 주세요.',
+  message: '0.5kg 단위로 500kg까지 입력해 주세요.',
 });
 
 function setRow(set, i, active, ctx) {

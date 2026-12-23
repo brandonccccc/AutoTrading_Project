@@ -176,9 +176,9 @@ test('운동에 들어가서 중량을 바꾼다', withApp(begin(), async (page)
   await resume(page);
   await set(page, '1세트').click();
   await button(page, '중량 수정').click();
-  await page.getByLabel('운동 중량 (kg)').fill('71');
+  await page.getByLabel('운동 중량 (kg)').fill('70.3');
   await button(page, '확인').click();
-  await page.getByText('2.5kg 단위로 500kg까지 입력해 주세요.').waitFor();
+  await page.getByText('0.5kg 단위로 500kg까지 입력해 주세요.').waitFor();
   await page.getByLabel('운동 중량 (kg)').fill('70');
   await button(page, '확인').click();
   await page.getByText('운동 중량 70kg').waitFor();
@@ -187,6 +187,19 @@ test('운동에 들어가서 중량을 바꾼다', withApp(begin(), async (page)
   assert.match(await rows.nth(1).innerText(), /70/);
   assert.match(await rows.nth(5).innerText(), /75/);
   assert.deepEqual((await readState(page)).active.plan, { stage: 2, weight: 70 });
+}));
+
+test('버튼으로 중량을 0.5kg씩 바꾼다', withApp(begin(), async (page) => {
+  await resume(page);
+  await button(page, '중량 수정').click();
+  const input = page.getByLabel('운동 중량 (kg)');
+  await button(page, '+0.5kg').click();
+  assert.equal(await input.inputValue(), '75.5');
+  await button(page, '-0.5kg').click();
+  await button(page, '-0.5kg').click();
+  assert.equal(await input.inputValue(), '74.5');
+  await button(page, '확인').click();
+  await page.getByText('운동 중량 74.5kg').waitFor();
 }));
 
 test('모든 세트를 마치면 중량 수정 버튼이 없다', withApp(begin(), async (page) => {

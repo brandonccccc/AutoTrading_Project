@@ -1,4 +1,4 @@
-import { LIFTS, WEIGHT_STEP, isValidIncrement } from './progression.js';
+import { LIFTS, MIN_WEIGHT, WEIGHT_STEP, isValidIncrement } from './progression.js';
 import { REST_MIN, REST_MAX, createState, defaultIncrements } from './state.js';
 import { localDate } from './dates.js';
 
@@ -10,7 +10,7 @@ const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isId = (v) => typeof v === 'string' && v !== '';
 const isReps = (v) => Number.isInteger(v) && v >= 0 && v <= 99;
 // 입력 화면과 달리 상한이 없다. 규칙에 따라 500kg을 넘게 증량한 기록도 읽어야 한다.
-const isWeight = (v) => Number.isFinite(v) && v >= WEIGHT_STEP && Number.isInteger(v / WEIGHT_STEP);
+const isWeight = (v) => Number.isFinite(v) && v >= MIN_WEIGHT && Number.isInteger(v / WEIGHT_STEP);
 const isPlan = (v) => isObject(v) && (v.stage === 1 || v.stage === 2) && isWeight(v.weight);
 const isProgress = (v) => isPlan(v) && (v.sessionId === null || isId(v.sessionId));
 

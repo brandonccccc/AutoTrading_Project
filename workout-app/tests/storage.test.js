@@ -45,6 +45,11 @@ test('백업을 내보내고 다시 불러올 수 있다', () => {
   assert.deepEqual(parseBackup(exportBackup(sample())), sample());
 });
 
+test('0.5kg 단위의 기록도 읽을 수 있다', () => {
+  const s = S.completeWorkout(S.setWeight(S.startWorkout(S.setPlan(S.createState(), 'ohp', { stage: 1, weight: 40 }), 'ohp', NOW, 'a'), 40.5));
+  assert.deepEqual(parseBackup(exportBackup(s)), s);
+});
+
 test('500kg을 넘게 증량한 기록도 읽을 수 있다', () => {
   let s = S.setPlan(S.createState(), 'deadlift', { stage: 2, weight: 500 });
   s = S.startWorkout(s, 'deadlift', NOW, 'a');

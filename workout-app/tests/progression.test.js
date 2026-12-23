@@ -46,8 +46,9 @@ test('시작 무게는 2.5kg 단위로 반올림한다', () => {
   assert.equal(startWeight(1, 70), 2.5);
 });
 
-test('무게는 2.5 이상 500 이하인 2.5의 배수만 허용한다', () => {
+test('무게는 2.5 이상 500 이하인 0.5의 배수만 허용한다', () => {
   assert.equal(isValidWeight(77.5), true);
+  assert.equal(isValidWeight(70.5), true);
   assert.equal(isValidWeight(500), true);
-  for (const bad of [0, -5, 76, 502.5, NaN, Infinity, '75', null]) assert.equal(isValidWeight(bad), false, String(bad));
+  for (const bad of [0, -5, 2, 76.3, 500.5, NaN, Infinity, '75', null]) assert.equal(isValidWeight(bad), false, String(bad));
 });
