@@ -77,8 +77,8 @@ export function render(state, ctx) {
       h('p', null, '휴식'),
       h('div', { class: 'time', role: 'timer' }, formatTime(remainingSeconds(active.rest, ctx.now().getTime()))),
       h('div', { class: 'buttons' },
-        h('button', { onclick: adjust(-30) }, '-30초'),
-        h('button', { onclick: adjust(30) }, '+30초'),
+        h('button', { onclick: adjust(-10) }, '-10초'),
+        h('button', { onclick: adjust(10) }, '+10초'),
         h('button', { onclick: () => ctx.update(clearRest) }, '건너뛰기')));
   } else if (finished) {
     panel = h('section', { class: 'panel finish' }, h('button', { onclick: finish }, '운동 완료'));

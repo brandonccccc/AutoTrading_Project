@@ -25,9 +25,9 @@ test('종목을 누르면 운동이 시작되고 세트를 체크하면 타이�
   assert.equal(await timer(page), '3:00');
   await page.clock.runFor(19000);
   assert.equal(await timer(page), '2:41');
-  await button(page, '+30초').click();
-  assert.equal(await timer(page), '3:11');
-  await button(page, '-30초').click();
+  await button(page, '+10초').click();
+  assert.equal(await timer(page), '2:51');
+  await button(page, '-10초').click();
   assert.equal(await timer(page), '2:41');
   await button(page, '건너뛰기').click();
   assert.equal(await page.getByRole('timer').count(), 0);

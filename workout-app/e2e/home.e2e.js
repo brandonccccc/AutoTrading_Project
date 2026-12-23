@@ -62,9 +62,11 @@ const planned = S.setPlan(S.createState(), 'squat', { stage: 2, weight: 75 });
 test('설정에서 휴식 시간과 계획을 바꾼다', withApp({ state: planned }, async (page) => {
   await page.getByRole('button', { name: '설정', exact: true }).click();
   await page.getByText('3:00').waitFor();
-  await page.getByRole('button', { name: '휴식 30초 줄이기' }).click();
-  await page.getByText('2:30').waitFor();
-  assert.equal((await readState(page)).restSeconds, 150);
+  await page.getByRole('button', { name: '휴식 10초 줄이기' }).click();
+  await page.getByText('2:50').waitFor();
+  assert.equal((await readState(page)).restSeconds, 170);
+  await page.getByRole('button', { name: '휴식 10초 늘리기' }).click();
+  await page.getByText('3:00').waitFor();
   await card(page, '스쿼트').click();
   assert.equal(await page.getByLabel('시작 무게').inputValue(), '75');
   await page.getByLabel('시작 무게').fill('80');

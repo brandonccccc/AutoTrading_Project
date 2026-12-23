@@ -1,5 +1,5 @@
 // 앱 파일을 바꾸면 VERSION도 바꿔야 새 버전이 배포된다. npm test가 새 값을 알려준다.
-const VERSION = 'd8016d7db5';
+const VERSION = '14621bdeeb';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
