@@ -14,6 +14,7 @@ test('처음 상태에는 계획과 기록이 없고 휴식은 3분이다', () =
   assert.deepEqual(S.createState(), {
     version: 1,
     restSeconds: 180,
+    increments: { squat: 5, bench: 2.5, deadlift: 5, ohp: 2.5 },
     progress: { squat: null, bench: null, deadlift: null, ohp: null },
     history: [],
     active: null,
@@ -22,7 +23,7 @@ test('처음 상태에는 계획과 기록이 없고 휴식은 3분이다', () =
 
 test('모두 성공하면 다음 단계로 간다', () => {
   const state = S.completeWorkout(checkAll(started()));
-  assert.deepEqual(state.progress.squat, { stage: 1, weight: 77.5, sessionId: 'a' });
+  assert.deepEqual(state.progress.squat, { stage: 1, weight: 80, sessionId: 'a' });
   assert.equal(state.active, null);
   assert.equal(state.history.length, 1);
   const { sets, ...session } = state.history[0];
@@ -135,6 +136,56 @@ test('이전 기록을 삭제해도 현재 단계는 유지된다', () => {
 test('진행 중인 종목의 최신 기록은 삭제할 수 없다', () => {
   const state = S.startWorkout(finish(ready(), 'a'), 'squat', START, 'b');
   assert.throws(() => S.deleteSession(state, 'a'));
+});
+
+test('종목마다 정해진 폭으로 증량한다', () => {
+  let state = S.startWorkout(S.setPlan(S.createState(), 'bench', PLAN), 'bench', START, 'a');
+  assert.equal(state.active.sets.at(-1).weight, 77.5);
+  state = S.completeWorkout(checkAll(state));
+  assert.equal(state.progress.bench.weight, 77.5);
+});
+
+test('종목별 증량 무게를 바꾸면 그 종목에만 적용된다', () => {
+  const state = S.setIncrement(ready(), 'squat', 10);
+  assert.deepEqual(state.increments, { squat: 10, bench: 2.5, deadlift: 5, ohp: 2.5 });
+  const active = S.startWorkout(state, 'squat', START, 'a');
+  assert.equal(active.active.sets.at(-1).weight, 85);
+  assert.equal(S.completeWorkout(checkAll(active)).progress.squat.weight, 85);
+});
+
+test('증량 무게는 2.5kg부터 20kg까지 2.5kg 단위로 정한다', () => {
+  for (const bad of [0, 1, 22.5, NaN]) assert.throws(() => S.setIncrement(ready(), 'squat', bad), RangeError);
+});
+
+test('진행 중인 종목의 증량 무게는 바꿀 수 없다', () => {
+  assert.throws(() => S.setIncrement(started(), 'squat', 10));
+  assert.equal(S.setIncrement(started(), 'bench', 5).increments.bench, 5);
+});
+
+test('운동 중량을 바꾸면 남은 세트와 다음 계획에 적용된다', () => {
+  const state = S.setWeight(started(), 70);
+  assert.deepEqual(state.active.sets.map((s) => s.weight), [70, 70, 70, 70, 70, 75]);
+  assert.deepEqual(state.active.plan, { stage: 2, weight: 70 });
+  const done = S.completeWorkout(checkAll(state));
+  assert.deepEqual(done.progress.squat, { stage: 1, weight: 75, sessionId: 'a' });
+});
+
+test('이미 완료한 세트의 무게와 휴식은 바뀌지 않는다', () => {
+  const before = S.setReps(started(), 0, 4, T);
+  const { active } = S.setWeight(before, 70);
+  assert.deepEqual(active.sets[0], before.active.sets[0]);
+  assert.equal(active.sets[1].weight, 70);
+  assert.deepEqual(active.rest, before.active.rest);
+});
+
+test('바꾼 중량은 운동을 취소하거나 기록을 삭제하면 되돌아간다', () => {
+  const state = S.setWeight(started(), 70);
+  assert.deepEqual(S.cancelWorkout(state), ready());
+  assert.deepEqual(S.deleteSession(S.completeWorkout(state), 'a'), ready());
+});
+
+test('운동 중량은 2.5kg 단위만 허용한다', () => {
+  for (const bad of [0, 71, 502.5, NaN]) assert.throws(() => S.setWeight(started(), bad), RangeError);
 });
 
 test('종목별 진행은 독립적이다', () => {

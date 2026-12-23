@@ -32,7 +32,7 @@ test('진행 중이던 무게와 단계를 직접 입력한다', withApp({}, asy
   await page.getByLabel('시작 무게').fill('75');
   await page.getByRole('radio', { name: '2단계' }).check();
   await page.getByRole('button', { name: '저장' }).click();
-  assert.match(await card(page, '스쿼트').innerText(), /77\.5kg × 3회/);
+  assert.match(await card(page, '스쿼트').innerText(), /80kg × 3회/);
 }));
 
 test('2.5kg 단위가 아닌 무게는 저장하지 않는다', withApp({}, async (page) => {
@@ -75,8 +75,22 @@ test('설정에서 휴식 시간과 계획을 바꾼다', withApp({ state: plann
   assert.deepEqual((await readState(page)).progress.squat, { stage: 2, weight: 80, sessionId: null });
 }));
 
+test('설정에서 종목별 증량 무게를 바꾼다', withApp({ state: planned }, async (page) => {
+  await page.getByRole('button', { name: '설정', exact: true }).click();
+  const value = (name) => page.getByRole('group', { name: `${name} 증량 무게` }).locator('.step-value').innerText();
+  assert.deepEqual(await Promise.all(['스쿼트', '벤치프레스', '데드리프트', '오버헤드프레스'].map(value)), ['5kg', '2.5kg', '5kg', '2.5kg']);
+  await page.getByRole('button', { name: '증량 줄이기: 스쿼트' }).click();
+  assert.equal(await value('스쿼트'), '2.5kg');
+  assert.equal(await page.getByRole('button', { name: '증량 줄이기: 스쿼트' }).isDisabled(), true);
+  await page.getByRole('button', { name: '증량 늘리기: 벤치프레스' }).click();
+  assert.equal(await value('벤치프레스'), '5kg');
+  await page.reload();
+  assert.match(await card(page, '스쿼트').innerText(), /77\.5kg × 3회/);
+}));
+
 test('진행 중인 종목은 설정에서 바꿀 수 없다', withApp({ state: S.startWorkout(planned, 'squat', NOW, 'a') }, async (page) => {
   await page.getByRole('button', { name: '설정', exact: true }).click();
   assert.equal(await card(page, '스쿼트').isDisabled(), true);
   assert.match(await card(page, '스쿼트').innerText(), /운동 중/);
+  assert.equal(await page.getByRole('button', { name: '증량 늘리기: 스쿼트' }).isDisabled(), true);
 }));

@@ -146,7 +146,7 @@ test('모두 성공하면 다음 단계를 보여준다', withApp(begin(), async
   for (const n of ALL) await set(page, n).click();
   await button(page, '운동 완료').click();
   const text = await page.getByRole('main').innerText();
-  for (const part of ['성공', '1단계', '77.5kg']) assert.ok(text.includes(part), text);
+  for (const part of ['성공', '1단계', '80kg']) assert.ok(text.includes(part), text);
   assert.equal((await readState(page)).history.length, 1);
 }));
 
@@ -170,6 +170,30 @@ test('잘못된 횟수는 저장하지 않는다', withApp(begin(), async (page)
   await page.getByText('0부터 99까지의 숫자를 입력해 주세요.').waitFor();
   await button(page, '돌아가기').click();
   assert.equal(await pressed(page, '1세트'), 'false');
+}));
+
+test('운동에 들어가서 중량을 바꾼다', withApp(begin(), async (page) => {
+  await resume(page);
+  await set(page, '1세트').click();
+  await button(page, '중량 수정').click();
+  await page.getByLabel('운동 중량 (kg)').fill('71');
+  await button(page, '확인').click();
+  await page.getByText('2.5kg 단위로 500kg까지 입력해 주세요.').waitFor();
+  await page.getByLabel('운동 중량 (kg)').fill('70');
+  await button(page, '확인').click();
+  await page.getByText('운동 중량 70kg').waitFor();
+  const rows = page.getByRole('listitem');
+  assert.match(await rows.nth(0).innerText(), /75/);
+  assert.match(await rows.nth(1).innerText(), /70/);
+  assert.match(await rows.nth(5).innerText(), /75/);
+  assert.deepEqual((await readState(page)).active.plan, { stage: 2, weight: 70 });
+}));
+
+test('모든 세트를 마치면 중량 수정 버튼이 없다', withApp(begin(), async (page) => {
+  await resume(page);
+  for (const n of ALL) await set(page, n).click();
+  await button(page, '운동 완료').waitFor();
+  assert.equal(await button(page, '중량 수정').count(), 0);
 }));
 
 test('남은 세트가 있으면 완료하기 전에 확인한다', withApp(begin(), async (page) => {

@@ -34,7 +34,8 @@ nav [aria-current] { color: var(--link); }
 .item { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 54px; background: var(--card); border-radius: 12px; padding: 8px 16px; margin-bottom: 8px; }
 .item span { color: var(--muted); }
 .step { width: 44px; height: 44px; border-radius: 50%; background: #fff; font-size: 22px; font-weight: 700; }
-.rest-value { font-size: 24px; font-variant-numeric: tabular-nums; }
+.step-label { flex: 1; }
+.step-value { min-width: 84px; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
 
 label { font-size: 14px; color: var(--muted); }
 input[type=text] { width: 100%; height: 52px; margin: 6px 0 10px; padding: 0 14px; border: 1px solid #b6c0ca; border-radius: 12px; background: #fff; font-size: 20px; font-weight: 700; }
@@ -125,3 +126,6 @@ li.item > * { flex: 1; }
 li.item b { text-align: center; }
 li.item span:last-child { flex: 1.4; text-align: right; }
 li.item span:first-child { flex: 1.4; }
+.base-weight { display: flex; align-items: center; justify-content: space-between; margin: -6px 2px 8px 14px; font-size: 15px; color: var(--muted); }
+.base-weight b { color: var(--ink); font-size: 17px; }
+.base-weight button { min-height: 44px; padding: 0 12px; font-weight: 700; color: var(--link); }

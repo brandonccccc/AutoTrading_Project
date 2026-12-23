@@ -1,10 +1,18 @@
 import { h } from '../dom.js';
-import { LIFTS, startWeight, isValidWeight } from '../progression.js';
-import { REST_MIN, REST_MAX, setPlan, setRestSeconds } from '../state.js';
+import { LIFTS, WEIGHT_STEP, MAX_INCREMENT, startWeight, isValidWeight } from '../progression.js';
+import { REST_MIN, REST_MAX, setIncrement, setPlan, setRestSeconds } from '../state.js';
 import { formatTime } from '../timer.js';
 import { localDate } from '../dates.js';
 import { exportBackup, parseBackup } from '../storage.js';
 import { shareFile } from '../device.js';
+
+function stepper({ group, label, value, down, up }) {
+  return h('div', { class: 'item', role: 'group', 'aria-label': group },
+    label && h('b', { class: 'step-label' }, label),
+    h('button', { class: 'step', 'aria-label': down.name, disabled: down.disabled, onclick: down.onclick }, '−'),
+    h('b', { class: 'step-value' }, value),
+    h('button', { class: 'step', 'aria-label': up.name, disabled: up.disabled, onclick: up.onclick }, '+'));
+}
 
 export function render(state, ctx) {
   const lifts = LIFTS.map(({ id, name }) => {
@@ -13,6 +21,16 @@ export function render(state, ctx) {
     const value = plan ? `${plan.stage}단계 ${plan.weight}kg` : '설정 안 함';
     return h('button', { class: 'item', disabled: busy, onclick: () => ctx.go({ name: 'setup', lift: id, from: 'settings' }) },
       h('b', null, name), h('span', null, busy ? `${value} · 운동 중` : value));
+  });
+  const increments = LIFTS.map(({ id, name }) => {
+    const busy = state.active?.lift === id;
+    const value = state.increments[id];
+    const change = (delta) => () => ctx.update((s) => setIncrement(s, id, s.increments[id] + delta));
+    return stepper({
+      group: `${name} 증량 무게`, label: name, value: `${value}kg`,
+      down: { name: `증량 줄이기: ${name}`, disabled: busy || value <= WEIGHT_STEP, onclick: change(-WEIGHT_STEP) },
+      up: { name: `증량 늘리기: ${name}`, disabled: busy || value >= MAX_INCREMENT, onclick: change(WEIGHT_STEP) },
+    });
   });
   const rest = state.restSeconds;
   const step = (delta) => () => ctx.update((s) => setRestSeconds(s, Math.min(REST_MAX, Math.max(REST_MIN, s.restSeconds + delta))));
@@ -40,11 +58,14 @@ export function render(state, ctx) {
     h('h1', null, '설정'),
     h('h2', null, '종목별 현재 무게'),
     lifts,
+    h('h2', null, '종목별 증량 무게'),
+    increments,
     h('h2', null, '휴식 시간'),
-    h('div', { class: 'item' },
-      h('button', { class: 'step', 'aria-label': '휴식 10초 줄이기', disabled: rest <= REST_MIN, onclick: step(-10) }, '−'),
-      h('b', { class: 'rest-value' }, formatTime(rest)),
-      h('button', { class: 'step', 'aria-label': '휴식 10초 늘리기', disabled: rest >= REST_MAX, onclick: step(10) }, '+')),
+    stepper({
+      group: '휴식 시간', value: formatTime(rest),
+      down: { name: '휴식 10초 줄이기', disabled: rest <= REST_MIN, onclick: step(-10) },
+      up: { name: '휴식 10초 늘리기', disabled: rest >= REST_MAX, onclick: step(10) },
+    }),
     h('h2', null, '백업'),
     h('button', { class: 'item', onclick: exportFile }, h('b', null, '백업 내보내기')),
     h('label', { class: 'item file' }, h('b', null, '백업 불러오기'),

@@ -53,7 +53,16 @@ test('500kg을 넘게 증량한 기록도 읽을 수 있다', () => {
   assert.deepEqual(parseBackup(exportBackup(s)), s);
 });
 
+test('증량 무게 설정이 없던 이전 버전의 기록도 그대로 읽는다', () => {
+  const { increments, ...old } = sample();
+  const storage = memory({ [KEY]: JSON.stringify(old) });
+  assert.deepEqual(load(storage), { state: { ...old, increments: S.createState().increments }, corrupt: false });
+  assert.deepEqual(parseBackup(JSON.stringify(old)).history, old.history);
+});
+
 const invalid = {
+  '증량 무게가 잘못됨': (s) => { s.increments.squat = 0; },
+  '종목의 증량 무게가 빠짐': (s) => { delete s.increments.ohp; },
   '버전이 다름': (s) => { s.version = 2; },
   '휴식 시간이 범위를 벗어남': (s) => { s.restSeconds = 5; },
   '종목이 빠짐': (s) => { delete s.progress.bench; },

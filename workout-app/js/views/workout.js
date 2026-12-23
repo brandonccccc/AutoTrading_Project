@@ -1,29 +1,29 @@
 import { h } from '../dom.js';
-import { LIFTS } from '../progression.js';
-import { toggleSet, setReps, changeRest, clearRest, nextSetIndex, cancelWorkout, completeWorkout } from '../state.js';
+import { LIFTS, isValidWeight } from '../progression.js';
+import { toggleSet, setReps, setWeight, changeRest, clearRest, nextSetIndex, cancelWorkout, completeWorkout } from '../state.js';
 import { remainingSeconds, formatTime } from '../timer.js';
 
 const liftName = (id) => LIFTS.find((l) => l.id === id).name;
 const setName = (sets, i) => (i === sets.length - 1 ? '마지막' : `${i + 1}세트`);
 
-function askReps(name, value) {
+function askNumber({ title, label, value, inputmode, isValid, message }) {
   return new Promise((resolve) => {
     let result = null;
-    const input = h('input', { id: 'reps', type: 'text', inputmode: 'numeric', autocomplete: 'off', value });
+    const input = h('input', { id: 'number', type: 'text', inputmode, autocomplete: 'off', value });
     const error = h('p', { class: 'error', role: 'status' });
     const submit = (event) => {
       event.preventDefault();
-      if (!/^\d{1,2}$/.test(input.value.trim())) {
-        error.textContent = '0부터 99까지의 숫자를 입력해 주세요.';
+      if (!isValid(input.value.trim())) {
+        error.textContent = message;
         return;
       }
       result = Number(input.value);
       dialog.close();
     };
-    const dialog = h('dialog', { 'aria-labelledby': 'reps-title' },
+    const dialog = h('dialog', { 'aria-labelledby': 'number-title' },
       h('form', { novalidate: true, onsubmit: submit },
-        h('h2', { id: 'reps-title' }, name),
-        h('label', { for: 'reps' }, '실제로 한 횟수'), input, error,
+        h('h2', { id: 'number-title' }, title),
+        h('label', { for: 'number' }, label), input, error,
         h('div', { class: 'buttons' },
           h('button', { class: 'plain', type: 'button', onclick: () => dialog.close() }, '돌아가기'),
           h('button', { class: 'primary', type: 'submit' }, '확인'))));
@@ -36,6 +36,18 @@ function askReps(name, value) {
     input.select();
   });
 }
+
+const askReps = (title, value) => askNumber({
+  title, value, label: '실제로 한 횟수', inputmode: 'numeric',
+  isValid: (text) => /^\d{1,2}$/.test(text),
+  message: '0부터 99까지의 숫자를 입력해 주세요.',
+});
+
+const askWeight = (value) => askNumber({
+  title: '중량 수정', value, label: '운동 중량 (kg)', inputmode: 'decimal',
+  isValid: (text) => isValidWeight(Number(text)),
+  message: '2.5kg 단위로 500kg까지 입력해 주세요.',
+});
 
 function setRow(set, i, active, ctx) {
   const name = setName(active.sets, i);
@@ -69,6 +81,10 @@ export function render(state, ctx) {
     const ok = await ctx.ask({ title: '운동을 취소할까요?', body: '이 운동은 저장되지 않습니다.', confirmLabel: '운동 취소' });
     if (ok) ctx.update(cancelWorkout, { name: 'home' });
   };
+  const editWeight = async () => {
+    const weight = await askWeight(active.plan.weight);
+    if (weight !== null) ctx.update((s) => setWeight(s, weight));
+  };
   const adjust = (delta) => () => ctx.update((s) => changeRest(s, delta, ctx.now().getTime()));
 
   let panel = null;
@@ -89,6 +105,9 @@ export function render(state, ctx) {
       h('button', { class: 'icon', 'aria-label': '뒤로', onclick: () => ctx.go({ name: 'home' }) }, '‹'),
       h('h1', null, `${liftName(active.lift)} ${active.plan.stage}단계`),
       h('button', { class: 'cancel', onclick: cancel }, '취소')),
+    !finished && h('div', { class: 'base-weight' },
+      h('span', null, '운동 중량 ', h('b', null, `${active.plan.weight}kg`)),
+      h('button', { onclick: editWeight }, '중량 수정')),
     h('ol', null, active.sets.map((s, i) => setRow(s, i, active, ctx))),
     !finished && h('button', { class: 'plain', onclick: finish }, '여기까지만 하고 완료'),
     panel);

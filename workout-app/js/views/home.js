@@ -2,8 +2,8 @@ import { h } from '../dom.js';
 import { LIFTS, buildSets } from '../progression.js';
 import { startWorkout } from '../state.js';
 
-function planLines(plan) {
-  const sets = buildSets(plan);
+function planLines(plan, increment) {
+  const sets = buildSets(plan, increment);
   const [first, last] = [sets[0], sets.at(-1)];
   return [
     h('span', { class: 'detail' }, `${first.weight}kg × ${first.targetReps}회 × ${sets.length - 1}세트`),
@@ -29,7 +29,7 @@ export function render(state, ctx) {
     return h('button', { class: 'card', disabled: Boolean(active), onclick: start(id) },
       h('span', { class: 'row' }, h('b', null, name), h('b', { class: 'stage' }, `${plan.stage}단계`)),
       h('span', { class: 'weight' }, String(plan.weight), h('i', null, 'kg')),
-      planLines(plan));
+      planLines(plan, state.increments[id]));
   });
   return h('main', null, h('h1', null, '오늘 할 운동'),
     active && h('button', { class: 'resume', onclick: () => ctx.go({ name: 'workout' }) },

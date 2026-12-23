@@ -1,5 +1,5 @@
-import { LIFTS, INCREMENT } from './progression.js';
-import { REST_MIN, REST_MAX, createState } from './state.js';
+import { LIFTS, WEIGHT_STEP, isValidIncrement } from './progression.js';
+import { REST_MIN, REST_MAX, createState, defaultIncrements } from './state.js';
 import { localDate } from './dates.js';
 
 export const KEY = 'workout-app';
@@ -10,7 +10,7 @@ const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isId = (v) => typeof v === 'string' && v !== '';
 const isReps = (v) => Number.isInteger(v) && v >= 0 && v <= 99;
 // 입력 화면과 달리 상한이 없다. 규칙에 따라 500kg을 넘게 증량한 기록도 읽어야 한다.
-const isWeight = (v) => Number.isFinite(v) && v >= INCREMENT && Number.isInteger(v / INCREMENT);
+const isWeight = (v) => Number.isFinite(v) && v >= WEIGHT_STEP && Number.isInteger(v / WEIGHT_STEP);
 const isPlan = (v) => isObject(v) && (v.stage === 1 || v.stage === 2) && isWeight(v.weight);
 const isProgress = (v) => isPlan(v) && (v.sessionId === null || isId(v.sessionId));
 
@@ -33,6 +33,7 @@ const isActive = (v) => isWorkout(v) && (v.rest === null || (isObject(v.rest) &&
 function isState(v) {
   if (!isObject(v) || v.version !== 1) return false;
   if (!Number.isInteger(v.restSeconds) || v.restSeconds < REST_MIN || v.restSeconds > REST_MAX) return false;
+  if (!isObject(v.increments) || !LIFT_IDS.every((id) => isValidIncrement(v.increments[id]))) return false;
   if (!isObject(v.progress) || !LIFT_IDS.every((id) => v.progress[id] === null || isProgress(v.progress[id]))) return false;
   if (!Array.isArray(v.history) || !v.history.every(isSession)) return false;
   if (v.active !== null && !isActive(v.active)) return false;
@@ -47,6 +48,8 @@ export function parseBackup(text) {
   } catch {
     value = null;
   }
+  // 증량 무게 설정이 없던 이전 버전의 기록에는 기본값을 채운다.
+  if (isObject(value) && !('increments' in value)) value.increments = defaultIncrements();
   if (!isState(value)) throw new Error('올바른 백업 파일이 아닙니다.');
   return value;
 }
