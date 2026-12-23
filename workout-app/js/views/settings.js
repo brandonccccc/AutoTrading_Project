@@ -2,6 +2,9 @@ import { h } from '../dom.js';
 import { LIFTS, startWeight, isValidWeight } from '../progression.js';
 import { REST_MIN, REST_MAX, setPlan, setRestSeconds } from '../state.js';
 import { formatTime } from '../timer.js';
+import { localDate } from '../dates.js';
+import { exportBackup, parseBackup } from '../storage.js';
+import { shareFile } from '../device.js';
 
 export function render(state, ctx) {
   const lifts = LIFTS.map(({ id, name }) => {
@@ -13,6 +16,26 @@ export function render(state, ctx) {
   });
   const rest = state.restSeconds;
   const step = (delta) => () => ctx.update((s) => setRestSeconds(s, Math.min(REST_MAX, Math.max(REST_MIN, s.restSeconds + delta))));
+  const exportFile = async () => {
+    try {
+      await shareFile(`workout-backup-${localDate(ctx.now())}.json`, exportBackup(state));
+    } catch {
+      ctx.showNotice('백업 파일을 내보내지 못했습니다.');
+    }
+  };
+  const importFile = async (event) => {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      const backup = parseBackup(await file.text());
+      const ok = await ctx.ask({ title: '백업을 불러올까요?', body: '현재 기록이 모두 백업 내용으로 바뀝니다.', confirmLabel: '불러오기' });
+      if (ok) ctx.update(() => backup);
+    } catch (error) {
+      ctx.showNotice(error.message);
+    }
+    input.value = '';
+  };
   return h('main', null,
     h('h1', null, '설정'),
     h('h2', null, '종목별 현재 무게'),
@@ -21,7 +44,12 @@ export function render(state, ctx) {
     h('div', { class: 'item' },
       h('button', { class: 'step', 'aria-label': '휴식 30초 줄이기', disabled: rest <= REST_MIN, onclick: step(-30) }, '−'),
       h('b', { class: 'rest-value' }, formatTime(rest)),
-      h('button', { class: 'step', 'aria-label': '휴식 30초 늘리기', disabled: rest >= REST_MAX, onclick: step(30) }, '+')));
+      h('button', { class: 'step', 'aria-label': '휴식 30초 늘리기', disabled: rest >= REST_MAX, onclick: step(30) }, '+')),
+    h('h2', null, '백업'),
+    h('button', { class: 'item', onclick: exportFile }, h('b', null, '백업 내보내기')),
+    h('label', { class: 'item file' }, h('b', null, '백업 불러오기'),
+      h('input', { type: 'file', accept: '.json,application/json', onchange: importFile })),
+    h('p', { class: 'hint' }, '기록은 이 기기에만 저장됩니다. 홈 화면에서 앱을 지우면 기록도 사라지므로 가끔 백업해 주세요.'));
 }
 
 function radios(name, options, selected, onchange) {

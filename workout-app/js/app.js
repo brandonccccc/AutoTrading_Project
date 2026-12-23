@@ -91,3 +91,6 @@ document.addEventListener('visibilitychange', () => {
 
 render();
 if (loaded.corrupt) showNotice('저장된 기록을 읽지 못했습니다. 원본은 따로 보관했습니다.');
+
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
