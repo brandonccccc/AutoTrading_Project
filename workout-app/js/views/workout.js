@@ -6,6 +6,8 @@ import { remainingSeconds, formatTime } from '../timer.js';
 const liftName = (id) => LIFTS.find((l) => l.id === id).name;
 const setName = (sets, i) => (i === sets.length - 1 ? '마지막' : `${i + 1}세트`);
 
+const REPS_MESSAGE = '0부터 99까지의 숫자를 입력해 주세요.';
+
 function askNumber({ title, label, value, inputmode, isValid, message, step }) {
   return new Promise((resolve) => {
     let result = null;
@@ -47,8 +49,8 @@ function askNumber({ title, label, value, inputmode, isValid, message, step }) {
 
 const askReps = (title, value) => askNumber({
   title, value, label: '실제로 한 횟수', inputmode: 'numeric',
-  isValid: (text) => /^\d{1,2}$/.test(text),
-  message: '0부터 99까지의 숫자를 입력해 주세요.',
+  isValid: (text) => isReps(text),
+  message: REPS_MESSAGE,
 });
 
 const askWeight = (value) => askNumber({
@@ -56,6 +58,46 @@ const askWeight = (value) => askNumber({
   isValid: (text) => isValidWeight(Number(text)),
   message: '0.5kg 단위로 500kg까지 입력해 주세요.',
 });
+
+const isReps = (text) => /^\d{1,2}$/.test(text);
+
+// 체크하지 않은 세트의 실제 횟수를 받아 [세트 번호, 횟수] 목록을 돌려준다. 돌아가기를 누르면 null이다.
+function askMissedReps(sets) {
+  return new Promise((resolve) => {
+    let result = null;
+    const inputs = sets.flatMap((s, i) => (s.actualReps === null
+      ? [{ i, set: s, input: h('input', { id: `missed-${i}`, type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '안 함' }) }]
+      : []));
+    const error = h('p', { class: 'error', role: 'status' });
+    const submit = (event) => {
+      event.preventDefault();
+      const entered = inputs.map(({ i, input }) => [i, input.value.trim()]).filter(([, text]) => text !== '');
+      if (!entered.every(([, text]) => isReps(text))) {
+        error.textContent = REPS_MESSAGE;
+        return;
+      }
+      result = entered.map(([i, text]) => [i, Number(text)]);
+      dialog.close();
+    };
+    const dialog = h('dialog', { 'aria-labelledby': 'missed-title' },
+      h('form', { novalidate: true, onsubmit: submit },
+        h('h2', { id: 'missed-title' }, '몇 회까지 했나요?'),
+        h('p', null, h('span', null, '체크하지 않은 세트에서 실제로 몇 회까지 했는지 적어 주세요.'),
+          ' 하지 않은 세트는 비워 두세요. 목표를 채우지 못한 세트가 있으면 실패로 저장됩니다.'),
+        inputs.map(({ i, set, input }) => h('div', { class: 'missed-row' },
+          h('label', { for: input.id }, `${setName(sets, i)} ${set.weight}kg (목표 ${set.targetReps}회)`), input)),
+        error,
+        h('div', { class: 'buttons' },
+          h('button', { class: 'plain', type: 'button', onclick: () => dialog.close() }, '돌아가기'),
+          h('button', { class: 'primary', type: 'submit' }, '완료'))));
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(result);
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
 
 function setRow(set, i, active, ctx) {
   const name = setName(active.sets, i);
@@ -79,11 +121,10 @@ export function render(state, ctx) {
   const { active } = state;
   const finished = nextSetIndex(active) === -1;
   const finish = async () => {
-    if (!finished) {
-      const ok = await ctx.ask({ title: '여기까지만 할까요?', body: '체크하지 않은 세트가 있어 실패로 저장됩니다.', confirmLabel: '완료' });
-      if (!ok) return;
-    }
-    ctx.update(completeWorkout, { name: 'result', id: active.id });
+    const missed = finished ? [] : await askMissedReps(active.sets);
+    if (missed === null) return;
+    const record = (s) => missed.reduce((next, [i, reps]) => setReps(next, i, reps, ctx.now().getTime()), s);
+    ctx.update((s) => completeWorkout(record(s)), { name: 'result', id: active.id });
   };
   const cancel = async () => {
     const ok = await ctx.ask({ title: '운동을 취소할까요?', body: '이 운동은 저장되지 않습니다.', confirmLabel: '운동 취소' });

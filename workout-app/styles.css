@@ -130,3 +130,9 @@ li.item span:first-child { flex: 1.4; }
 .base-weight b { color: var(--ink); font-size: 17px; }
 .base-weight button { min-height: 44px; padding: 0 12px; font-weight: 700; color: var(--link); }
 .steps { margin-bottom: 12px; }
+.item .ok { color: var(--link); }
+.item small { display: block; font-size: 13px; color: var(--muted); }
+dialog { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.missed-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.missed-row label { color: var(--ink); font-size: 15px; }
+.missed-row input[type=text] { width: 84px; height: 46px; margin: 0 0 8px; text-align: center; font-size: 18px; }

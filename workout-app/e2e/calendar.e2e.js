@@ -39,11 +39,12 @@ test('기록을 누르면 세트별 무게와 횟수를 보여준다', open(hist
   await record(page, '스쿼트').click();
   const rows = await page.getByRole('listitem').allInnerTexts();
   assert.equal(rows.length, 6);
-  assert.match(rows[5], /마지막[\s\S]*80kg[\s\S]*3회/);
+  assert.match(rows[5], /6세트 \(마지막\)[\s\S]*80kg[\s\S]*3회 성공/);
   await page.getByRole('button', { name: '뒤로' }).click();
   await record(page, '벤치프레스').click();
   const bench = await page.getByRole('listitem').allInnerTexts();
-  assert.match(bench[0], /2회/);
+  assert.match(bench[0], /1세트[\s\S]*2회에서 실패/);
+  assert.match(bench[0], /목표 3회/);
   assert.match(bench[1], /안 함/);
 }));
 

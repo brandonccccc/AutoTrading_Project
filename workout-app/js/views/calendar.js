@@ -52,6 +52,13 @@ export function render(state, ctx) {
       records.length ? records : h('p', { class: 'hint' }, '운동 기록이 없습니다.')));
 }
 
+function setResult({ actualReps, targetReps }) {
+  if (actualReps !== null && actualReps >= targetReps) return h('span', { class: 'ok' }, `${actualReps}회 성공`);
+  return h('span', { class: 'no' },
+    actualReps === null ? '안 함' : `${actualReps}회에서 실패`,
+    h('small', null, `목표 ${targetReps}회`));
+}
+
 export function renderSession(state, ctx) {
   const { id, date, month } = ctx.route;
   const session = state.history.find((s) => s.id === id);
@@ -77,8 +84,8 @@ export function renderSession(state, ctx) {
       h('span', { class: 'icon' })),
     h('p', { class: 'session-date' }, `${dayLabel(session.date)} `, outcome(session.success)),
     h('ol', null, session.sets.map((s, i) => h('li', { class: 'item' },
-      h('span', null, i === last ? '마지막' : `${i + 1}세트`),
+      h('span', null, `${i + 1}세트${i === last ? ' (마지막)' : ''}`),
       h('b', null, `${s.weight}kg`),
-      h('span', { class: (s.actualReps ?? -1) < s.targetReps && 'no' }, s.actualReps === null ? '안 함' : `${s.actualReps}회 / 목표 ${s.targetReps}회`)))),
+      setResult(s)))),
     h('button', { class: 'plain danger', onclick: remove }, '기록 삭제'));
 }

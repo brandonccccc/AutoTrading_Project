@@ -209,17 +209,44 @@ test('모든 세트를 마치면 중량 수정 버튼이 없다', withApp(begin(
   assert.equal(await button(page, '중량 수정').count(), 0);
 }));
 
-test('남은 세트가 있으면 완료하기 전에 확인한다', withApp(begin(), async (page) => {
+const GUIDE = '체크하지 않은 세트에서 실제로 몇 회까지 했는지 적어 주세요.';
+
+test('실패한 세트의 실제 횟수를 안내에 따라 적고 완료한다', withApp(begin(1), async (page) => {
+  await resume(page);
+  for (const n of ['1세트', '2세트', '3세트', '4세트', '5세트', '6세트', '7세트']) await set(page, n).click();
+  await button(page, '여기까지만 하고 완료').click();
+  await page.getByText(GUIDE).waitFor();
+  assert.equal(await page.getByRole('dialog').getByRole('textbox').count(), 1);
+  await page.getByLabel('마지막 75kg (목표 5회)').fill('3');
+  await button(page, '완료').click();
+  await page.getByRole('heading', { name: '실패' }).waitFor();
+  const [session] = (await readState(page)).history;
+  assert.deepEqual(session.sets.map((s) => s.actualReps), [3, 3, 3, 3, 3, 3, 3, 3]);
+  assert.equal(session.success, false);
+}));
+
+test('비워 둔 세트는 하지 않은 것으로 저장한다', withApp(begin(), async (page) => {
   await resume(page);
   await set(page, '1세트').click();
   await button(page, '여기까지만 하고 완료').click();
-  await page.getByText('체크하지 않은 세트가 있어 실패로 저장됩니다.').waitFor();
-  await button(page, '돌아가기').click();
-  assert.equal((await readState(page)).history.length, 0);
-  assert.equal(await pressed(page, '1세트'), 'true');
-  await button(page, '여기까지만 하고 완료').click();
+  await page.getByLabel('2세트 75kg (목표 5회)').fill('4');
   await button(page, '완료').click();
   await page.getByRole('heading', { name: '실패' }).waitFor();
+  assert.deepEqual((await readState(page)).history[0].sets.map((s) => s.actualReps), [5, 4, null, null, null, null]);
+}));
+
+test('안내 창에서 돌아가거나 잘못 적으면 완료하지 않는다', withApp(begin(), async (page) => {
+  await resume(page);
+  await set(page, '1세트').click();
+  await button(page, '여기까지만 하고 완료').click();
+  await page.getByLabel('2세트 75kg (목표 5회)').fill('네번');
+  await button(page, '완료').click();
+  await page.getByText('0부터 99까지의 숫자를 입력해 주세요.').waitFor();
+  await button(page, '돌아가기').click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  const state = await readState(page);
+  assert.equal(state.history.length, 0);
+  assert.deepEqual(state.active.sets.map((s) => s.actualReps), [5, null, null, null, null, null]);
 }));
 
 test('확인을 거쳐 운동을 취소한다', withApp(begin(), async (page) => {
