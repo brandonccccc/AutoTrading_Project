@@ -13,6 +13,7 @@ const VIEWS = {
   workout: workout.render,
   result: workout.renderResult,
   calendar: calendar.render,
+  session: calendar.renderSession,
   settings: settings.render,
   setup: settings.renderSetup,
 };

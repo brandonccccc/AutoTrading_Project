@@ -41,7 +41,7 @@ test('도중에 새로고침해도 체크와 타이머가 이어진다', withApp
 test('휴식이 끝나면 다음 세트를 전체 화면으로 알린다', withApp(begin(), async (page) => {
   await resume(page);
   await set(page, '1세트').click();
-  await page.clock.runFor(180000);
+  await page.clock.fastForward(180000);
   const alert = page.getByRole('alertdialog');
   const text = await alert.innerText();
   for (const part of ['휴식 끝', '2세트', '75kg × 5회']) assert.ok(text.includes(part), text);
@@ -55,7 +55,7 @@ test('다른 탭에 있어도 휴식 종료를 알리고 운동 화면으로 돌
   await set(page, '1세트').click();
   await button(page, '뒤로').click();
   await button(page, '달력').click();
-  await page.clock.runFor(180000);
+  await page.clock.fastForward(180000);
   await button(page, '세트 시작').click();
   await page.getByRole('heading', { name: '스쿼트 2단계' }).waitFor();
 }));
@@ -69,7 +69,7 @@ test('종료 소리는 휴식마다 한 번만 난다', withApp(begin(), async (
   await resume(page);
   await set(page, '1세트').click();
   assert.equal(await page.evaluate(() => window.sounds), 0);
-  await page.clock.runFor(180000);
+  await page.clock.fastForward(180000);
   const first = await page.evaluate(() => window.sounds);
   assert.ok(first > 0);
   await page.clock.runFor(10000);
