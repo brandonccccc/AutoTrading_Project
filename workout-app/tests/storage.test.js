@@ -31,6 +31,11 @@ test('손상된 데이터는 원본을 따로 보관한다', () => {
   assert.equal(storage.data[CORRUPT_KEY], '{깨짐');
 });
 
+test('손상된 원본을 보관하지 못해도 앱은 열린다', () => {
+  const storage = { getItem: () => '{깨짐', setItem() { throw new Error('QuotaExceededError'); } };
+  assert.equal(load(storage).corrupt, true);
+});
+
 test('저장할 수 없으면 false를 반환한다', () => {
   const storage = { setItem() { throw new Error('QuotaExceededError'); } };
   assert.equal(save(storage, sample()), false);

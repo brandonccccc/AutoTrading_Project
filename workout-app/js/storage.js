@@ -61,7 +61,11 @@ export function load(storage) {
   try {
     return { state: parseBackup(text), corrupt: false };
   } catch {
-    storage.setItem(CORRUPT_KEY, text);
+    try {
+      storage.setItem(CORRUPT_KEY, text);
+    } catch {
+      // 공간이 없어 보관하지 못하면 이후 저장도 실패하므로 원본은 KEY에 남는다.
+    }
     return { state: createState(), corrupt: true };
   }
 }

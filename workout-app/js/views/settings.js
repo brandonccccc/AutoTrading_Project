@@ -1,0 +1,72 @@
+import { h } from '../dom.js';
+import { LIFTS, startWeight, isValidWeight } from '../progression.js';
+import { REST_MIN, REST_MAX, setPlan, setRestSeconds } from '../state.js';
+import { formatTime } from '../timer.js';
+
+export function render(state, ctx) {
+  const lifts = LIFTS.map(({ id, name }) => {
+    const plan = state.progress[id];
+    const busy = state.active?.lift === id;
+    const value = plan ? `${plan.stage}단계 ${plan.weight}kg` : '설정 안 함';
+    return h('button', { class: 'item', disabled: busy, onclick: () => ctx.go({ name: 'setup', lift: id, from: 'settings' }) },
+      h('b', null, name), h('span', null, busy ? `${value} · 운동 중` : value));
+  });
+  const rest = state.restSeconds;
+  const step = (delta) => () => ctx.update((s) => setRestSeconds(s, Math.min(REST_MAX, Math.max(REST_MIN, s.restSeconds + delta))));
+  return h('main', null,
+    h('h1', null, '설정'),
+    h('h2', null, '종목별 현재 무게'),
+    lifts,
+    h('h2', null, '휴식 시간'),
+    h('div', { class: 'item' },
+      h('button', { class: 'step', 'aria-label': '휴식 30초 줄이기', disabled: rest <= REST_MIN, onclick: step(-30) }, '−'),
+      h('b', { class: 'rest-value' }, formatTime(rest)),
+      h('button', { class: 'step', 'aria-label': '휴식 30초 늘리기', disabled: rest >= REST_MAX, onclick: step(30) }, '+')));
+}
+
+function radios(name, options, selected, onchange) {
+  return h('div', { class: 'choices' }, options.map(([value, label]) =>
+    h('label', null, h('input', { type: 'radio', name, value, checked: value === selected, onchange }), h('span', null, label))));
+}
+
+export function renderSetup(state, ctx) {
+  const { lift, from } = ctx.route;
+  const plan = state.progress[lift];
+  const checked = (name) => Number(form.querySelector(`[name=${name}]:checked`).value);
+  const back = () => ctx.go({ name: from });
+
+  const oneRm = h('input', { id: 'one-rm', type: 'text', inputmode: 'decimal', autocomplete: 'off', oninput: calculate });
+  const weight = h('input', { id: 'weight', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: plan?.weight });
+  const error = h('p', { class: 'error', role: 'status' });
+
+  function calculate() {
+    const max = Number(oneRm.value);
+    if (max > 0) weight.value = String(startWeight(max, checked('percent')));
+  }
+  function submit(event) {
+    event.preventDefault();
+    const value = Number(weight.value);
+    if (!isValidWeight(value)) {
+      error.textContent = '2.5kg 단위로 입력해 주세요.';
+      return;
+    }
+    ctx.update((s) => setPlan(s, lift, { stage: checked('stage'), weight: value }), { name: from });
+  }
+
+  const form = h('form', { novalidate: true, onsubmit: submit },
+    h('h2', null, '1RM으로 계산 (선택)'),
+    h('label', { for: 'one-rm' }, '1RM (kg)'), oneRm,
+    radios('percent', [[70, '70%'], [75, '75%'], [80, '80%']], 75, calculate),
+    h('h2', null, '시작할 무게와 단계'),
+    h('label', { for: 'weight' }, '시작 무게 (kg)'), weight, error,
+    radios('stage', [[1, '1단계'], [2, '2단계']], plan?.stage ?? 1),
+    h('p', { class: 'hint' }, '이미 증량 중이라면 현재 무게와 단계를 그대로 입력하세요.'),
+    h('button', { class: 'primary', type: 'submit' }, '저장'));
+
+  return h('main', { class: 'no-tabs' },
+    h('header', null,
+      h('button', { class: 'icon', 'aria-label': '뒤로', onclick: back }, '‹'),
+      h('h1', null, LIFTS.find((l) => l.id === lift).name),
+      h('span', { class: 'icon' })),
+    form);
+}
