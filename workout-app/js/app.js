@@ -110,5 +110,28 @@ document.addEventListener('visibilitychange', () => {
 render();
 if (loaded.corrupt) showNotice('저장된 기록을 읽지 못했습니다. 원본은 따로 보관했습니다.');
 
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+function offerUpdate(worker) {
+  const apply = () => {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    worker.postMessage('update');
+  };
+  document.getElementById('update').replaceChildren(
+    h('p', { role: 'status' }, '새 버전이 있습니다.'), h('button', { onclick: apply }, '업데이트'));
+}
+
+async function watchUpdates() {
+  const registration = await navigator.serviceWorker.register('sw.js');
+  // 처음 설치할 때는 controller가 없으므로 알리지 않는다.
+  const check = () => {
+    if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
+  };
+  registration.addEventListener('updatefound', () => registration.installing.addEventListener('statechange', check));
+  check();
+  // iOS는 앱을 다시 열어도 새로 불러오지 않고 이어서 보여주므로, 돌아올 때마다 새 버전을 확인한다.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') registration.update().catch(() => {});
+  });
+}
+
+if (navigator.serviceWorker) watchUpdates().catch(() => {});
 navigator.storage?.persist?.().catch(() => {});

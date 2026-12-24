@@ -1,5 +1,5 @@
 // 앱 파일을 바꾸면 VERSION도 바꿔야 새 버전이 배포된다. npm test가 새 값을 알려준다.
-const VERSION = 'fa03c8ab11';
+const VERSION = 'ec806c2bd5';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -13,7 +13,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
 });
 
-// skipWaiting을 쓰지 않는다. 열려 있는 앱이 옛 파일과 새 파일을 섞어 읽지 않도록, 앱을 닫았다가 열 때 새 버전으로 바뀐다.
+// 열려 있는 앱이 옛 파일과 새 파일을 섞어 읽지 않도록, 사용자가 업데이트를 누르거나 앱을 닫았을 때만 새 버전으로 바꾼다.
+self.addEventListener('message', (event) => {
+  if (event.data === 'update') self.skipWaiting();
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const old = (await caches.keys()).filter((key) => key.startsWith(PREFIX) && key !== CACHE);

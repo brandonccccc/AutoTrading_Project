@@ -84,3 +84,35 @@ test('신호가 약해도 앱이 바로 열린다', withApp({ state: saved }, as
   await page.reload({ waitUntil: 'commit' });
   await page.getByRole('heading', { name: '오늘 할 운동' }).waitFor({ timeout: 1500 });
 }));
+
+// 새 버전을 배포한 것처럼 서버의 파일을 바꾼다.
+async function deploy(server) {
+  const root = new URL('..', import.meta.url);
+  const [worker, html] = await Promise.all(['sw.js', 'index.html'].map((f) => readFile(new URL(f, root), 'utf8')));
+  server.newer = {
+    'sw.js': worker.replace(/VERSION = '\w+'/, "VERSION = 'newer'"),
+    'index.html': html.replace('<title>증량 기록', '<title>새 버전'),
+  };
+}
+const comeBack = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+test('앱으로 돌아오면 새 버전을 찾아 버튼으로 바로 적용한다', withApp({ state: saved }, async (page, _, server) => {
+  await workerReady(page);
+  assert.equal(await page.getByRole('button', { name: '업데이트' }).count(), 0);
+  await deploy(server);
+  await comeBack(page);
+  await page.getByText('새 버전이 있습니다.').waitFor();
+  assert.equal(await page.title(), '증량 기록');
+  await page.getByRole('button', { name: '업데이트' }).click();
+  await page.waitForFunction(() => document.title === '새 버전', null, { polling: 100 });
+  assert.deepEqual(await readState(page), saved);
+}));
+
+test('업데이트를 미룬 뒤 앱을 다시 열어도 알려준다', withApp({ state: saved }, async (page, _, server) => {
+  await workerReady(page);
+  await deploy(server);
+  await page.reload();
+  await page.getByText('새 버전이 있습니다.').waitFor();
+  await page.reload();
+  await page.getByText('새 버전이 있습니다.').waitFor();
+}));

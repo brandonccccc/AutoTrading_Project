@@ -136,3 +136,5 @@ dialog { max-height: calc(100dvh - 40px); overflow-y: auto; }
 .missed-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .missed-row label { color: var(--ink); font-size: 15px; }
 .missed-row input[type=text] { width: 84px; height: 46px; margin: 0 0 8px; text-align: center; font-size: 18px; }
+#update:not(:empty) { display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; background: #e6f2ff; font-size: 15px; font-weight: 600; }
+#update button { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; }

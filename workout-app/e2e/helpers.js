@@ -20,10 +20,11 @@ async function serve() {
   const server = createServer(async (req, res) => {
     if (server.hanging) return; // 연결은 되지만 응답이 없는 약한 신호를 흉내 낸다.
     // GitHub Pages처럼 하위 경로에서 제공한다.
+    const newer = server.newer?.[new URL(req.url, 'http://x').pathname.split('/').pop() || 'index.html'];
     const path = new URL(req.url, 'http://x').pathname.replace(/^\/repo\//, '/');
     const file = path === '/' ? 'index.html' : normalize(path);
     try {
-      const body = await readFile(join(ROOT, file));
+      const body = newer ?? (await readFile(join(ROOT, file)));
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
     } catch {
       res.writeHead(404).end();
